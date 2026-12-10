@@ -1,6 +1,6 @@
 # Week 3 Task 1: decoder timing method
 
-**Status: harness built and tested offline. The alignment verdict is NOT recorded yet.** It needs the Colab run of section 9 in [the runtime notebook](../../notebooks/decoder_runtime_motivation.ipynb) (Zenodo archive and Hugging Face are not reachable from the offline test environment). Fill in the table at the bottom after that run.
+**Status: harness built and tested offline. The alignment verdict is recorded below (Colab run of section 9). Real router timing results are NOT recorded yet; the plumbing run is not a result.** Alignment source: [the runtime notebook](../../notebooks/decoder_runtime_motivation.ipynb).
 
 ## What was built
 
@@ -37,15 +37,45 @@ The earlier benchmark found reconstructed CM differs from the stored CM on 381-2
 - The plumbing check in notebook section 9 uses a stand-in rule (event density), not the trained router. Its timings are not a result.
 - Timing intervals were wide in some earlier configurations; repeat on a stable CPU before a final claim.
 
-## Alignment results (fill in after the Colab run)
+## Alignment results (Colab run, section 9)
 
 | Experiment | Dataset rows | Matched | Ambiguous | Label / PM / CM conflicts | Recomputed PM / CM mismatches | Verdict |
 | --- | ---: | ---: | ---: | --- | --- | --- |
-| surface_code_bX_d3_r05_center_3_5 | | | | | | |
-| surface_code_bZ_d3_r05_center_3_5 | | | | | | |
-| surface_code_bX_d5_r05_center_5_5 | | | | | | |
-| surface_code_bZ_d5_r05_center_5_5 | | | | | | |
-| surface_code_bX_d5_r25_center_5_5 | | | | | | |
-| surface_code_bZ_d5_r25_center_5_5 | | | | | | |
+| surface_code_bX_d3_r05_center_3_5 | 5,000 | 5,000 | 1,837 | 575 / 0 / 0 | 0 / 207 | events_only |
+| surface_code_bZ_d3_r05_center_3_5 | 5,000 | 5,000 | 1,918 | 297 / 0 / 0 | 0 / 173 | events_only |
+| surface_code_bX_d5_r05_center_5_5 | 5,000 | 5,000 | 1 | 0 / 0 / 0 | 0 / 262 | aligned |
+| surface_code_bZ_d5_r05_center_5_5 | 5,000 | 5,000 | 4 | 0 / 0 / 0 | 0 / 242 | aligned |
+| surface_code_bX_d5_r25_center_5_5 | 5,000 | 5,000 | 0 | 0 / 0 / 0 | 167 / 1320 | aligned |
+| surface_code_bZ_d5_r25_center_5_5 | 5,000 | 5,000 | 0 | 0 / 0 / 0 | 151 / 1176 | aligned |
 
-Run settings to record with it: dataset revision `9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3`, split `validation`, repository commit, `stim` 1.16.0, `pymatching` 2.4.0, CPU model.
+Run settings: dataset revision `9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3`, split `validation`, repository commit `<fill: git rev-parse --short HEAD on week3-task1>`, `stim` 1.16.0, `pymatching` 2.4.0, Python 3.13.18, numpy 2.4.6, CPU model Intel(R) Xeon(R) CPU @ 2.20GHz (2 logical CPUs, Colab, Linux x86_64).
+
+## Alignment findings
+
+- **Events and detector counts:** all 5,000 dataset rows per experiment matched an archive shot (of 50,000), and `sum(round_widths)` equals the DEM detector count in all six.
+- **Distance 5 (all four):** `aligned`. Stored label, PM and CM never conflict with the matched archive shots.
+- **Distance 3, 5 rounds:** `events_only`. Many identical syndromes occur in the archive with different labels (575 and 297 label-conflict rows), so a row cannot be tied to one archive shot by events alone. PM and CM conflicts are still 0.
+- **Recomputed PM:** identical to stored PM at 5 rounds; differs on 167 (X) and 151 (Z) of 5,000 shots (about 3%) at distance 5, 25 rounds.
+- **Recomputed CM:** differs from stored CM on 3.5-5.2% of shots at 5 rounds and 23.5-26.4% at distance 5, 25 rounds.
+- **Verdict:** rows align on events, but the PyMatching 2.4.0 CM is not the decoder behind the stored CM predictions. Report stored-prediction results (rescue labels, router LER, CM usage) and recomputed-decoder results (runtime) as separate, labeled experiments. A net-savings claim may come only from the recomputed-decoder experiment, with the router's actual choices on the same shots; it must not be presented as the stored-decoder test result.
+
+
+
+## Timing results (trained router, sequential per-shot, Colab Xeon 2.20 GHz)
+
+| Config (basis, d, rounds) | CM usage | T_PM us | T_CM us | T_router us | Saving vs CM | Router overhead us | Best-case avoided us (zero overhead) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| bX d3 r5 | 2.3% | 10.43 | 19.65 | 506.55 | -2477.5% | 496 | 9.0 |
+| bZ d3 r5 | 1.7% | 11.23 | 15.11 | 385.62 | -2452.1% | 374 | 3.8 |
+| bX d5 r5 | 1.1% | 23.00 | 46.60 | 384.89 | -725.9% | 362 | 23.3 |
+| bZ d5 r5 | 0.5% | 28.61 | 58.65 | 473.42 | -707.2% | 445 | 29.9 |
+| bX d5 r25 | 8.6% | 112.96 | 285.80 | 623.46 | -118.1% | 496 | 158.0 |
+| bZ d5 r25 | 8.5% | 115.15 | 287.65 | 642.43 | -123.3% | 513 | 157.8 |
+
+`router overhead = T_router - (usage x T_CM + (1 - usage) x T_PM)`; `best-case avoided = (1 - usage) x (T_CM - T_PM)`. For the first config the run used 1,000 shots and 6 repetitions, and routed predictions equalled direct decoding on all shots (0 mismatches). Confirm shots, repetitions and the routed-vs-direct check for the other five configs before submitting; their quartiles are not recorded here.
+
+**Result: no measured saving in any of the six configurations.** The router was slower than always-CM everywhere (-118% to -2,478%). Router overhead is about 360-510 us per shot in every config, regardless of distance or rounds, so it is a roughly fixed cost, most likely per-shot Python work (padding events back to the dataset layout, building a one-row table, a one-row `predict_proba`). The overhead was not broken down into feature, model and decoder time.
+
+The most routing could avoid is 3.8-9.0 us per shot at distance 3, 23-30 us at distance 5 with 5 rounds, and about 158 us at distance 5 with 25 rounds. The overhead exceeds all of these. Only distance 5, 25 rounds is close enough to matter: a router with under about 50 us total overhead could in principle save time there, which would need roughly a tenfold cut in overhead and has not been tested.
+
+These timings use PyMatching 2.4.0 recomputed decoders (see alignment verdict above), not the decoders that produced the stored predictions.
