@@ -48,7 +48,7 @@ The earlier benchmark found reconstructed CM differs from the stored CM on 381-2
 | surface_code_bX_d5_r25_center_5_5 | 5,000 | 5,000 | 0 | 0 / 0 / 0 | 167 / 1320 | aligned |
 | surface_code_bZ_d5_r25_center_5_5 | 5,000 | 5,000 | 0 | 0 / 0 / 0 | 151 / 1176 | aligned |
 
-Run settings: dataset revision `9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3`, split `validation`, repository commit `<fill: git rev-parse --short HEAD on week3-task1>`, `stim` 1.16.0, `pymatching` 2.4.0, Python 3.13.18, numpy 2.4.6, CPU model Intel(R) Xeon(R) CPU @ 2.20GHz (2 logical CPUs, Colab, Linux x86_64).
+Run settings: dataset revision `9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3`, split `validation`, repository commit `4538c2e`, `stim` 1.16.0, `pymatching` 2.4.0, Python 3.13.18, numpy 2.4.6, CPU model Intel(R) Xeon(R) CPU @ 2.20GHz (2 logical CPUs, Colab, Linux x86_64).
 
 ## Alignment findings
 
