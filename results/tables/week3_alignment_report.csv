@@ -1,0 +1,7 @@
+experiment,dataset_rows,archive_shots,dataset_real_positions,dem_detectors,detector_count_ok,detectors,matched_rows,unmatched_rows,unique_candidate_rows,ambiguous_rows,label_conflict_rows,pm_conflict_rows,cm_conflict_rows,verdict,shots,pm_mismatch_shots,cm_mismatch_shots,stored_pm_ler,stored_cm_ler,recomputed_pm_ler,recomputed_cm_ler
+surface_code_bX_d3_r05_center_3_5,5000,50000,40,40,True,40,5000,0,3163,1837,575,0,0,events_only,5000,0,207,0.1564,0.1448,0.1564,0.1426
+surface_code_bZ_d3_r05_center_3_5,5000,50000,40,40,True,40,5000,0,3082,1918,297,0,0,events_only,5000,0,173,0.1466,0.1336,0.1466,0.1322
+surface_code_bX_d5_r05_center_5_5,5000,50000,120,120,True,120,5000,0,4999,1,0,0,0,aligned,5000,0,262,0.1462,0.13,0.1462,0.1276
+surface_code_bZ_d5_r05_center_5_5,5000,50000,120,120,True,120,5000,0,4996,4,0,0,0,aligned,5000,0,242,0.1424,0.1216,0.1424,0.1188
+surface_code_bX_d5_r25_center_5_5,5000,50000,600,600,True,600,5000,0,5000,0,0,0,0,aligned,5000,167,1320,0.45,0.4324,0.449,0.4324
+surface_code_bZ_d5_r25_center_5_5,5000,50000,600,600,True,600,5000,0,5000,0,0,0,0,aligned,5000,151,1176,0.4252,0.4018,0.4222,0.4034

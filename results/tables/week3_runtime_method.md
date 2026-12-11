@@ -1,12 +1,12 @@
 # Week 3 Task 1: decoder timing method
 
-**Status: harness built and tested offline. The alignment verdict is recorded below (Colab run of section 9). Real router timing results are NOT recorded yet; the plumbing run is not a result.** Alignment source: [the runtime notebook](../../notebooks/decoder_runtime_motivation.ipynb).
+**Status: Task 1's harness and alignment checks ran in [the saved Colab notebook](../../notebooks/decoder_runtime_motivation.ipynb), section 9. The timing check uses a stand-in rule, not a trained router. The preliminary trained-router numbers at the end of this note have no committed run code or raw timing records and are not verified Task 1 results.**
 
 ## What was built
 
 - `src/router/benchmark.py`: shot format helpers, alignment checks, and a same-shot timing harness.
 - `tests/test_benchmark.py`: 21 focused offline checks (hand-checked counts, call counts, order rotation, saving formula, routed-vs-direct check, and a real PyMatching 2.4.0 check on a small surface-code DEM).
-- Notebook section 9: runs the alignment on the six experiments from section 8 and a plumbing check of the harness.
+- Notebook section 9: saved alignment outputs for the six experiments from section 8 and a plumbing check of the harness. The compact [alignment report](week3_alignment_report.csv) and [timing blocks](week3_timing_plumbing_runs.csv) are saved with this note; neither file contains shot-level rows.
 
 ## Alignment method
 
@@ -33,7 +33,7 @@ The earlier benchmark found reconstructed CM differs from the stored CM on 381-2
 ## Things to watch
 
 - The featurizer pads raw events back to the dataset layout and then calls the Week 2 extractor, so that step is counted as router overhead. A faster direct-from-events extractor could change the result; if one is used it must be tested against `row_features`.
-- Per-shot Python overhead (feature extraction, `predict_proba` on one row) may be of the same size as the CM-minus-PM gap measured earlier (about 4-10 us at distance 3, 22-33 us at distance 5 with 5 rounds, 155-202 us at distance 5 with 25 rounds). Whether the router saves time can only be settled by measuring it.
+- Per-shot Python overhead (feature extraction, `predict_proba` on one row) may be larger than the CM-minus-PM gap in the saved AMD EPYC run (about 2.4-2.6 us at distance 3, 12.3-12.7 us at distance 5 with 5 rounds, 89.9-93.3 us at distance 5 with 25 rounds, sequential mode). Whether the trained router saves time can only be settled by measuring it on the same shots and CPU.
 - The plumbing check in notebook section 9 uses a stand-in rule (event density), not the trained router. Its timings are not a result.
 - Timing intervals were wide in some earlier configurations; repeat on a stable CPU before a final claim.
 
@@ -48,7 +48,7 @@ The earlier benchmark found reconstructed CM differs from the stored CM on 381-2
 | surface_code_bX_d5_r25_center_5_5 | 5,000 | 5,000 | 0 | 0 / 0 / 0 | 167 / 1320 | aligned |
 | surface_code_bZ_d5_r25_center_5_5 | 5,000 | 5,000 | 0 | 0 / 0 / 0 | 151 / 1176 | aligned |
 
-Run settings: dataset revision `9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3`, split `validation`, repository commit `4538c2e`, `stim` 1.16.0, `pymatching` 2.4.0, Python 3.13.18, numpy 2.4.6, CPU model Intel(R) Xeon(R) CPU @ 2.20GHz (2 logical CPUs, Colab, Linux x86_64).
+Saved section 9 run settings: dataset revision `9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3`, split `validation`, `stim` 1.16.0, `pymatching` 2.4.0, scikit-learn 1.6.1, Python 3.13.18, NumPy 2.4.6, AMD EPYC 7B12 (two logical CPUs, Colab, Linux x86_64). The saved output was produced while `ROUTER_REF` named the moving `week3-task1` branch; it did not print the resolved commit. The notebook now pins the benchmark implementation commit `4538c2e0e6fdd9dcd3670ffcfdc7b32e3ea4ed32` for future reruns. The saved outputs predate that pin.
 
 ## Alignment findings
 
@@ -59,9 +59,13 @@ Run settings: dataset revision `9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3`, split
 - **Recomputed CM:** differs from stored CM on 3.5-5.2% of shots at 5 rounds and 23.5-26.4% at distance 5, 25 rounds.
 - **Verdict:** rows align on events, but the PyMatching 2.4.0 CM is not the decoder behind the stored CM predictions. Report stored-prediction results (rescue labels, router LER, CM usage) and recomputed-decoder results (runtime) as separate, labeled experiments. A net-savings claim may come only from the recomputed-decoder experiment, with the router's actual choices on the same shots; it must not be presented as the stored-decoder test result.
 
+## Saved Task 1 timing check
 
+The stand-in event-density rule routed 542 of 1,000 shots to CM, and its routed predictions matched direct decoding on every shot. Six repeated blocks on the saved AMD EPYC run gave medians of 6.36 µs/shot for always-PM, 9.07 µs/shot for always-CM, and 122.36 µs/shot for the stand-in routed path. These values match the [timing-block CSV](week3_timing_plumbing_runs.csv). They verify the harness plumbing only; they do not measure a trained router's performance.
 
-## Timing results (trained router, sequential per-shot, Colab Xeon 2.20 GHz)
+## Preliminary trained-router timings (not verified by this branch)
+
+The table below was reported for a separate Intel Xeon Colab run. This branch does not contain its trained model identity, threshold, run code, raw timing blocks, or per-configuration routed-versus-direct checks. Keep these figures separate from the saved AMD Task 1 run and do not use them as a final time-saving result until the supporting run is provided.
 
 | Config (basis, d, rounds) | CM usage | T_PM us | T_CM us | T_router us | Saving vs CM | Router overhead us | Best-case avoided us (zero overhead) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -72,10 +76,10 @@ Run settings: dataset revision `9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3`, split
 | bX d5 r25 | 8.6% | 112.96 | 285.80 | 623.46 | -118.1% | 496 | 158.0 |
 | bZ d5 r25 | 8.5% | 115.15 | 287.65 | 642.43 | -123.3% | 513 | 157.8 |
 
-`router overhead = T_router - (usage x T_CM + (1 - usage) x T_PM)`; `best-case avoided = (1 - usage) x (T_CM - T_PM)`. For the first config the run used 1,000 shots and 6 repetitions, and routed predictions equalled direct decoding on all shots (0 mismatches). Confirm shots, repetitions and the routed-vs-direct check for the other five configs before submitting; their quartiles are not recorded here.
+`router overhead = T_router - (usage x T_CM + (1 - usage) x T_PM)`; `best-case avoided = (1 - usage) x (T_CM - T_PM)`. The accompanying report says the first configuration used 1,000 shots and six repetitions with zero routed-versus-direct mismatches. The shot counts, repetition counts, quartiles, and routed-versus-direct checks for the other five configurations are not recorded here.
 
-**Result: no measured saving in any of the six configurations.** The router was slower than always-CM everywhere (-118% to -2,478%). Router overhead is about 360-510 us per shot in every config, regardless of distance or rounds, so it is a roughly fixed cost, most likely per-shot Python work (padding events back to the dataset layout, building a one-row table, a one-row `predict_proba`). The overhead was not broken down into feature, model and decoder time.
+**Preliminary interpretation:** the reported router time is higher than always-CM in all six configurations (-118% to -2,478% saving). The implied overhead is about 360-510 µs per shot. Its source and component costs need to be established by a reproducible trained-router run before drawing a performance conclusion.
 
-The most routing could avoid is 3.8-9.0 us per shot at distance 3, 23-30 us at distance 5 with 5 rounds, and about 158 us at distance 5 with 25 rounds. The overhead exceeds all of these. Only distance 5, 25 rounds is close enough to matter: a router with under about 50 us total overhead could in principle save time there, which would need roughly a tenfold cut in overhead and has not been tested.
+For the reported Intel Xeon timings, the gross avoided decoder time would be 3.8-9.0 µs per shot at distance 3, 23-30 µs at distance 5 with 5 rounds, and about 158 µs at distance 5 with 25 rounds. These are estimates for that separate run, not the saved AMD run.
 
-These timings use PyMatching 2.4.0 recomputed decoders (see alignment verdict above), not the decoders that produced the stored predictions.
+The separate report describes these as PyMatching 2.4.0 recomputed-decoder timings, not timings of the decoders that produced the stored predictions. Task 4 must verify that description with its own saved run.
