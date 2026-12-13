@@ -1,0 +1,76 @@
+{
+  "status": "frozen_before_test_access",
+  "test_split_requested": false,
+  "created_utc": "2026-12-12T16:02:07+00:00",
+  "selected_model": "vqc",
+  "model_files": [
+    "vqc_router_params.npz",
+    "vqc_router_scaler.joblib",
+    "vqc_router_config.json"
+  ],
+  "threshold": 0.49101712094315775,
+  "threshold_rule": ">= (route to correlated matching when score >= threshold)",
+  "cm_usage_budget": 0.5,
+  "tie_rule": "Among validation (model, threshold) pairs with CM usage <= budget, choose the lowest system LER; break ties by lower CM usage, then by model order (always_pymatching, logistic_regression, random_forest, xgboost, dummy, vqc), then by the higher threshold. Thresholds are the distinct validation scores applied with '>=', plus threshold 0 (all correlated matching); always-PyMatching is an explicit baseline candidate.",
+  "candidate_models": [
+    "always_pymatching",
+    "logistic_regression",
+    "random_forest",
+    "xgboost",
+    "dummy",
+    "vqc"
+  ],
+  "selected_validation_point": {
+    "model": "vqc",
+    "threshold": 0.49101712094315775,
+    "logical_error_rate": 0.2681,
+    "correlated_usage": 0.4997,
+    "cm_calls_per_1000_shots": 499.7,
+    "rescues_captured": 742,
+    "harmful_switches": 607,
+    "ler_improvement_over_always_pm": 0.013500000000000012,
+    "relative_ler_improvement_over_always_pm": 0.047940340909090946,
+    "ler_gap_to_always_cm": 0.005900000000000016,
+    "ler_gap_to_oracle": 0.0832,
+    "improves_on_always_pm": true,
+    "n_validation_shots": 10000
+  },
+  "dataset": "Bauxitiego/surface-code-syndromes",
+  "dataset_revision": "9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3",
+  "source_commit": "2f796b0e7f5ebf8c0311d793e31d90875c7d5151",
+  "train_rows": 50000,
+  "validation_rows": 10000,
+  "sampling_seed": 42,
+  "feature_schema": [
+    "detection_event_count",
+    "event_density",
+    "active_rounds",
+    "maximum_round_activity",
+    "distance",
+    "rounds",
+    "basis"
+  ],
+  "model_settings": {
+    "n_layers": 2,
+    "steps": 400,
+    "batch_size": 128,
+    "learning_rate": 0.05,
+    "train_rows": 10000,
+    "max_train_seconds": 1800,
+    "seed": 42
+  },
+  "package_versions": {
+    "python": "3.13.18",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0",
+    "PyYAML": "6.0.4",
+    "datasets": "5.0.1",
+    "pennylane": "0.45.1",
+    "matplotlib": "3.10.0"
+  },
+  "timing_mode": "sequential_per_shot (primary, per Task 1); batch timings are reported separately",
+  "vqc_origin": "refit here with the predeclared Task 2 settings (bundle not found)"
+}
