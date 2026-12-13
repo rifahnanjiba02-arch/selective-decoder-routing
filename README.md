@@ -44,7 +44,7 @@ The first notebook, `00_dataset_and_feasibility.ipynb`, is complete. Its saved C
 | [`02_classical_routers.ipynb`](notebooks/02_classical_routers.ipynb) (saved validation run) | Compare Dummy, Logistic Regression, Random Forest, and XGBoost on one rescue target and the same validation rows; report provisional 0.5-threshold system results. |
 | [`03_qml_router.ipynb`](notebooks/03_qml_router.ipynb) (saved validation run) | Train and score a bounded VQC/QML routing candidate using compact features for the same routing objective. |
 | [`04_routing_tradeoff.ipynb`](notebooks/04_routing_tradeoff.ipynb) (saved validation run) | Sweep thresholds on validation data, select the VQC under the 50% CM-usage budget, and freeze the model and threshold before test access. See the [validation table](results/tables/week3_validation_tradeoff.csv), [full curve](results/figures/week3_ler_vs_cm_usage.png), [budget-region curve](results/figures/week3_ler_vs_cm_usage_zoom.png), and [freeze record](results/tables/week3_freeze.json). |
-| `05_final_evaluation.ipynb` | Evaluate the chosen router once on untouched test samples against always-PyMatching, always-correlated-matching, and oracle routing. |
+| [`05_final_evaluation.ipynb`](notebooks/05_final_evaluation.ipynb) (prepared; test run pending) | Reload the frozen router, evaluate it once on the predeclared test sample, and measure end-to-end routing time on a separate same-shot recomputed-decoder workload. |
 
 For a Colab runtime, the intended setup is:
 
@@ -58,7 +58,7 @@ The completed Colab notebooks download the required `router` files and install t
 
 Week 2 is complete: the feature extractor and tests are merged; notebook 01's saved Colab run and [feature note](results/tables/week2_feature_checks.md) checked 50,000 train and 10,000 validation feature rows; and notebook 02 trained all four classical routers on the published train sample and compared them on the published validation sample. Its [classical-router results](results/model_scores/week2_classical.md) report rescue-target metrics and final decoder LER, correlated-matching usage, rescues captured, and harmful switches. Week 3's [decoder runtime notebook](notebooks/decoder_runtime_motivation.ipynb) establishes a same-shot timing method and records prediction-matching limits; notebook 03 validates the bounded VQC; notebook 04 selects and freezes the VQC at threshold `0.49101712094315775`, with validation LER `0.2681` and CM usage `0.4997`. These are validation results, not a final test or measured router speedup. The [Week 3 task guide](docs/WEEK_3_TASK_GUIDE.md) and [schedule](docs/WEEK_3_SCHEDULE.md) describe the remaining final evaluation.
 
-Install optional QML dependencies only when working on the VQC notebook: `pip install -e '.[qml]'`. Keep notebook code focused on exploration and presentation; add reusable logic to the `router` package inside `src/`.
+Install optional QML dependencies for notebooks that load the VQC: `pip install -e '.[qml]'`. Notebook 05 also installs the recorded Stim and PyMatching versions for its separate timing experiment. Keep notebook code focused on exploration and presentation; add reusable logic to the `router` package inside `src/`.
 
 ## Repository layout
 
@@ -79,7 +79,7 @@ selective-decoder-routing/
 │   ├── 02_classical_routers.ipynb        (saved validation run)
 │   ├── 03_qml_router.ipynb               (saved validation run)
 │   ├── 04_routing_tradeoff.ipynb         (saved validation run)
-│   └── 05_final_evaluation.ipynb         (planned)
+│   └── 05_final_evaluation.ipynb         (prepared; test run pending)
 ├── src/
 │   └── router/
 │       ├── __init__.py
