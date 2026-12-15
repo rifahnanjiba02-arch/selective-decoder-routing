@@ -1,0 +1,15 @@
+{
+  "implementation": "exact frozen VQC decision lookup for one fixed experiment",
+  "same_decisions_and_routed_predictions": true,
+  "threshold": 0.49101712094315775,
+  "reachable_entries": 4051,
+  "table_bytes": 21175,
+  "one_time_build_seconds": 1.054432603000123,
+  "pm_us_per_shot": 23.433497000000003,
+  "cm_us_per_shot": 45.17103,
+  "optimized_router_us_per_shot": 40.669948,
+  "original_vqc_router_us_per_shot": 18986.500536,
+  "saving_vs_cm_percent": 9.964532577627748,
+  "net_build_break_even_shots_vs_cm": 234263,
+  "timing_shots": 500
+}

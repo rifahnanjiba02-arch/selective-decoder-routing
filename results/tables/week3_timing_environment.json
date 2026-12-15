@@ -1,0 +1,37 @@
+{
+  "python": "3.13.18",
+  "numpy": "2.4.6",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "logical_cpu_count": 2,
+  "timer": "clock_gettime(CLOCK_MONOTONIC)",
+  "timer_resolution_s": 1e-09,
+  "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "pymatching": "2.4.0",
+  "stim": "1.16.0",
+  "sklearn": "1.6.1",
+  "archive_md5": "a7fd8b481c3087090093106382dc217d",
+  "dem_sha256": "84431cf9eb48d5be548cb7ddc10a921808ab8f7f5e5c6d0ff54532c3d388167c",
+  "experiment": "surface_code_bX_d5_r05_center_5_5",
+  "shots": 500,
+  "decoder_build_seconds": {
+    "pm": 0.004868336,
+    "cm": 0.006702527
+  },
+  "handoff_sha256": "87892e7fd631436bfd4848eb7aa3df93b441407a562a3a6ab5ca042595069c4b",
+  "stored_vs_recomputed_mismatches": {
+    "shots": 500,
+    "pm_mismatch_shots": 0,
+    "cm_mismatch_shots": 28,
+    "stored_pm_ler": 0.162,
+    "stored_cm_ler": 0.132,
+    "recomputed_pm_ler": 0.162,
+    "recomputed_cm_ler": 0.12
+  },
+  "routed_vs_direct": {
+    "shots": 500,
+    "routed_to_cm": 89,
+    "routed_to_pm": 411,
+    "cm_usage": 0.178,
+    "routed_mismatch_shots": 0
+  }
+}

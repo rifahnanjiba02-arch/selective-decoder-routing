@@ -1,0 +1,5 @@
+method,shots,errors,logical_error_rate,correlated_usage,rescues_captured,harmful_switches
+always_pymatching,100000,28459,0.28459,0.0,0,0
+always_correlated_matching,100000,26531,0.26531,1.0,9562,7634
+frozen_router,100000,27308,0.27308,0.50049,7248,6097
+two_decoder_oracle,100000,18897,0.18897,0.09562,9562,0
