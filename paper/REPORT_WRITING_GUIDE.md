@@ -1,0 +1,143 @@
+# Report writing guide: selective decoder routing
+
+## Central argument
+
+**Proposed title:** *Selective Routing Between PyMatching and Correlated Matching on Real Surface-Code Syndromes: An Accuracy–Runtime Tradeoff*.
+
+The report should argue that routing can recover part of correlated matching's (CM's) logical-error benefit while invoking it less often, **provided the routing decision is cheap enough**. Our frozen VQC meets the first part on a 100,000-shot stored-prediction test: it improves over always-PyMatching (PM) at about 50% CM use, but remains less accurate than always-CM. The original per-shot VQC is too slow. An exact decision lookup has a warm runtime between PM and CM on one separate 500-shot recomputed-decoder benchmark, while its one-time construction prevents a total saving for those 500 shots. This is a measured tradeoff study, not a demonstrated general-purpose or live-hardware speedup.
+
+Use **logical error rate (LER)**, **CM usage**, **warm runtime**, and **setup-inclusive workload time** as distinct quantities. The 100,000-shot accuracy test uses stored decoder predictions; the 500-shot timing study recomputes them with PyMatching 2.4.0. Never place the former LER next to the latter runtime as though they were measured on the same system. No saved result exists for the cached lookup reload added to notebook 05 section 14; do not write about it as an experiment performed.
+
+## Four-member writing assignments
+
+Each member can draft their assigned part using the section instructions and linked evidence below. Use one shared report draft so the results and citations stay consistent. The matching two-day schedule is in the [completion plan](../docs/PROJECT_COMPLETION_PLAN.md).
+
+| Member | Owns in this guide | Deliverable to the shared draft |
+| --- | --- | --- |
+| **1 — Literature and question** | Section 1 (Introduction), Section 2 (Literature review), and the inspiration/data-source references | Research question, contributions, focused comparison with Chongder 2026, and correctly formatted citations. |
+| **2 — Data and method** | Section 3 (Data, task, protocol), Section 4 (Router and measurement methods), and the method-related parts of Section 7 (Limitations) | Dataset/protocol Table 1, split and freeze details, router and timing methods, and reproducibility identifiers. |
+| **3 — Accuracy results** | Sections 5.1–5.3 and 5.5 (Feasibility, validation, held-out accuracy, subgroups) | Held-out Tables 2–3, accuracy Figure 1, validation/appendix material, and accuracy interpretation. |
+| **4 — Runtime and final integration** | Section 5.4 (Runtime), Sections 6–8 (Discussion, remaining limitations, conclusion), front matter, and final appendix assembly | Runtime Figure 2 and Table 4, setup/break-even interpretation, integrated abstract and conclusion, complete references, and final exported report. |
+
+**Handoff:** Member 3 supplies the frozen 100,000-shot accuracy claims to Member 4; Member 4 adds the separate 500-shot runtime claims. All four check their own figures, tables, and citations before Member 4 exports the report. Member 4 performs the final consistency check at the end of this guide.
+
+## Section-by-section outline
+
+### Front matter: title, authors, abstract, keywords
+
+**Abstract structure:** (1) the decoder cost–accuracy problem; (2) our choice between PM and CM using Google-derived syndrome data; (3) the frozen validation/test protocol; (4) the held-out LER and CM-use numbers; (5) the separate 500-shot lookup timing and setup limit; (6) the narrow conclusion. A suitable numerical sentence is: *On 100,000 held-out shots, routing used CM on 50.049% of shots and obtained 27.308% LER, between always-PM at 28.459% and always-CM at 26.531%.* Follow it with the explicit qualification that the 9.96% warm saving was measured on a different 500-shot recomputed-decoder workload and did not overcome lookup construction there. Suggested keywords: quantum error correction; surface code; decoder routing; PyMatching; correlated matching; logical error rate; runtime.
+
+**Evidence:** [test table](../results/tables/week3_test_stored.csv), [timing details](../results/tables/week3_fast_lookup_details.json), [final result note](../results/model_scores/week3_final.md).
+
+### 1. Introduction
+
+**Argument:** Surface-code decoding has competing accuracy and computation costs. A fixed fast decoder leaves some logical errors that a more expensive decoder can correct; running the expensive decoder on every shot pays its cost every time. A selector that sees the syndrome before decoding may trade decoder use against LER, but its own inference and setup costs must be counted.
+
+End the introduction with three concrete questions: (i) do PM and CM make different errors on the available shots, (ii) can a frozen router improve on PM while reducing CM calls, and (iii) does its complete measured runtime beat always-CM on the timed workload? State that the third question has a conditional answer depending on warm versus setup-inclusive time. Present contributions as an **empirical real-data routing comparison**, a **frozen held-out evaluation**, and a **separate same-shot runtime and lookup analysis**. Do not claim a new decoder, a quantum advantage, or real-time hardware integration.
+
+**Evidence:** [project guide](../docs/PROJECT_GUIDE.md), [Week 1 feasibility](../results/feasibility/week1_findings.md), [runtime motivation](../notebooks/decoder_runtime_motivation.ipynb). An optional simple routing diagram may be redrawn from the [README flow](../README.md); it is a method diagram, not an experimental figure.
+
+### 2. Literature review and relation to the inspiration study
+
+Make [Sumit Chongder, *Latency-Constrained Hardware-Aware Quantum Error Correction Co-Design with Adaptive Confidence-Gated Neural Decoding for the Rotated Surface Code* (arXiv:2607.05814v2, 2026)](https://arxiv.org/abs/2607.05814) the **anchor**, rather than writing a broad list of unrelated QEC methods. Organize this section around the following comparison:
+
+1. **The study's question and mechanism.** It asks whether cheap neural decoding can handle most simulated rotated-surface-code syndromes while low-confidence cases escalate to MWPM. Its fast neural path produces a logical prediction and confidence; the threshold controls escalation. It studies accuracy, escalation fraction, per-shot latency, throughput, and resource scaling across simulated code distances and noise settings. Its central routing result is at distance 7 with 50,000 simulated shots per threshold: Table 2 reports 0.36% escalation and 99.208% accuracy at threshold 0.60, rising to 6.19% escalation and 99.812% accuracy at threshold 0.95. Cite its Section 5.3/Table 2 or Figure 7 for these figures and keep them in that simulated-data context.
+2. **Why it motivates our question.** It makes selective escalation and the accuracy–latency frontier explicit. Our question follows that logic: can a fast/default path handle some shots while an expensive path is reserved for others? This is a conceptual connection, not a reproduction of its architecture or results.
+3. **What we changed.** Its input is Stim-simulated circuit-level noise; ours is a Hugging Face reformat of [Google Quantum AI's experimental surface-code data](https://www.nature.com/articles/s41586-022-05434-1). Its neural model is itself a decoder, with MWPM as refinement; our VQC predicts a **rescue score** and selects between two existing decoder predictions, PM and CM. Our VQC scores were not checked for probability calibration, so do not call the score a calibrated confidence. Our benchmark includes the router's inference, selected decoder, and one-time lookup construction cost.
+4. **Comparison boundary.** The study's reported high accuracy and low escalation fraction are under its simulated noise, code distances, and decoder pairing. Our LER and CM-use figures come from different data and a different task; do **not** compare their percentages as head-to-head performance. Their hardware-aware code-discovery and GPU components are described as future architecture in the preprint, not results that we reproduced.
+
+Then give the real-data provenance in one short paragraph: Google's [2023 surface-code hardware paper](https://www.nature.com/articles/s41586-022-05434-1) is the source study for the experiments, [Zenodo record 6804040](https://zenodo.org/records/6804040) archives them, and the [Hugging Face dataset card](https://huggingface.co/datasets/Bauxitiego/surface-code-syndromes) describes the machine-learning reformat we used. The **inspiration study** and the **data-source study** serve different roles in the review.
+
+**Suggested comparison table (create in the report from cited text, not a repo CSV):** rows for data (simulated versus hardware-derived), fast path (neural decoder versus PM), expensive path (MWPM versus CM), model role (predict correction versus select decoder), routing signal (decoder confidence versus rescue score), and evaluated cost (latency/throughput versus warm path plus lookup build). Cite Chongder and our [method/protocol](../docs/EXPERIMENT_PROTOCOL.md) in the caption.
+
+### 3. Data, task, and evaluation protocol
+
+**Argument:** The source provides real detector syndromes, the true logical-flip label, and stored PM/CM predictions. A router may use only syndrome-derived and allowed experiment features; the true label and decoder predictions are reserved for target construction and evaluation. The positive *rescue* target is `PM wrong AND CM correct`. A harmful switch is `PM correct AND CM wrong`. The theoretical two-decoder oracle is a reference bound, not a deployable router.
+
+Specify the dataset revision `9c51b27ffc51ed7ff3ef3a72167ebf4862d1f2f3`, published within-experiment splits, 50,000 train, 10,000 validation, and the predeclared 100,000 test rows sampled with seed 42. State that the target claim concerns **new shots from those published experiments**, not unseen experiments. Explain `round_widths` masking of padded syndrome positions. Describe the 50% CM-usage validation budget and that the model and threshold were frozen before test access.
+
+**Table 1, dataset and split protocol (construct from):** [data dictionary](../docs/DATA_DICTIONARY.md), [experiment protocol](../docs/EXPERIMENT_PROTOCOL.md), [pretest protocol JSON](../results/tables/week3_pretest_protocol.json), [freeze record](../results/tables/week3_freeze.json). Include source, revision, train/validation/test sample sizes, seed, feature boundary, and test scope. Do not imply the 100,000 test rows are the entire published test split.
+
+**Optional Table A1, decoder-outcome definitions:** [project guide](../docs/PROJECT_GUIDE.md) and [Week 1 findings](../results/feasibility/week1_findings.md). Place in Methods or appendix if the four outcomes need a visual explanation.
+
+### 4. Router and measurement methods
+
+**4.1 Model development.** Briefly describe the classical candidates (Dummy, Logistic Regression, Random Forest, XGBoost) and the seven-feature simulated VQC. The VQC used seven qubits, two entangling layers, a train-fitted scaler, and a 400-step cap; its circuit was trained on 10,000 sampled train rows. Classical models were compared on validation; do not portray their provisional 0.5-threshold results as final selection. Explain that the final model/threshold was selected by validation LER under at most 50% CM usage; the frozen threshold is `0.49101712094315775` with route-to-CM rule `score >= threshold`. No test label, stored decoder prediction, or experiment ID entered model inputs.
+
+**4.2 What the exact VQC lookup router means.** Explain the change in plain terms. The original route runs the frozen VQC on **every incoming syndrome** to decide whether PM or CM should decode that shot. For the one fixed timed experiment, distance, rounds, basis, and detector widths are constant. Only three independent summaries of the syndrome vary: total detection events, number of active rounds, and maximum events in a round. Before routing shots, enumerate all 4,051 reachable combinations of those summaries, run the **same frozen VQC and threshold** once on each combination, and store its PM/CM decision in a small table (21,175 bytes of table memory). For each incoming syndrome, calculate its three summaries, read the decision from the table, then run the selected decoder. This avoids per-shot VQC inference; it does **not** replace PM or CM, retrain the VQC, change its threshold, use test labels to fill the table, or store answers for individual test shots. The table is exact for the specified experiment configuration; another configuration needs its own table. The 500-shot check found identical routing decisions and final predictions. Building this table took 1.054 seconds. The code can save and load a table, but a saved-table reload was not benchmarked. Source: [lookup implementation](../src/router/fast_vqc.py), [lookup details](../results/tables/week3_fast_lookup_details.json), [final result note](../results/model_scores/week3_final.md).
+
+**4.3 Accuracy metrics.** Define LER as final logical-prediction errors divided by shots, CM usage as the routing fraction, rescue capture and harmful switches as counts, and paired LER difference as the mean of per-shot error differences. Use the stored predictions for the predeclared 100,000-shot test and report its paired 95% intervals.
+
+**4.4 Runtime method.** Explain that Task 1 aligned raw detector vectors with dataset rows and timed sequential PM, CM, and complete routed paths on the same 500 shots from `surface_code_bX_d5_r05_center_5_5`. PyMatching 2.4.0 recomputed the predictions, with decoder graphs built outside timing and six rotated timing repetitions. Stored CM disagreed with recomputed CM on 28/500 timed shots; therefore the timed workload has its **own** LER. The original per-shot VQC was slow, so the post-evaluation exact lookup in Section 4.2 was tried as a faster implementation of the same frozen decisions. Distinguish measured warm time, measured one-time build time, and calculated 500-shot totals/break-even.
+
+**Methods sources:** [feature checks](../results/tables/week2_feature_checks.md), [classical models](../results/model_scores/week2_classical.md), [VQC model](../results/model_scores/week3_qml.md), [freeze JSON](../results/tables/week3_freeze.json), [runtime method](../results/tables/week3_runtime_method.md), [timing environment](../results/tables/week3_timing_environment.json), [final notebook](../notebooks/05_final_evaluation.ipynb). The saved `week3_cached_lookup_results.zip` does not exist; do not include a cached-load method/result as performed.
+
+### 5. Results
+
+Write each subsection as **question → result → interpretation → limit**. Use the following order.
+
+**5.1 Decoder feasibility and motivation.** Show that PM and CM have different outcomes and that CM generally costs more to recompute in Task 1's sampled configurations. This motivates a selector, but the decoder-only cost difference is not itself a routed speedup. Evidence: [Week 1 findings](../results/feasibility/week1_findings.md), [Task 1 alignment table](../results/tables/week3_alignment_report.csv), [runtime motivation notebook](../notebooks/decoder_runtime_motivation.ipynb). Keep the six-configuration decoder-only timing as context; the final complete-path claim uses the separate 500-shot run.
+
+**5.2 Validation and freeze.** Report the 50% budget rule, the chosen VQC validation LER `0.2681` and CM use `0.4997`, and the fact that the model was frozen before test. Briefly compare the VQC with the classical candidates without claiming quantum superiority. Evidence: [validation sweep CSV](../results/tables/week3_validation_tradeoff.csv), [freeze JSON](../results/tables/week3_freeze.json), [classical note](../results/model_scores/week2_classical.md), [VQC note](../results/model_scores/week3_qml.md). Put the [validation LER-versus-use figure](../results/figures/week3_ler_vs_cm_usage.png) in an appendix unless space allows; its [zoomed version](../results/figures/week3_ler_vs_cm_usage_zoom.png) is also available.
+
+**5.3 Held-out accuracy and decoder use.** This is the main accuracy result. **Table 2** comes directly from [week3_test_stored.csv](../results/tables/week3_test_stored.csv): PM `0.28459`, router `0.27308` with CM use `0.50049`, CM `0.26531`, and oracle `0.18897` LER, each on 100,000 shots. **Table 3** comes from [paired differences](../results/tables/week3_test_paired.csv): router minus PM `-0.01151`, 95% interval `[-0.013773, -0.009247]`; router minus CM `+0.00777`, interval `[0.006555, 0.008985]`. In text, state that the router captures 7,248 rescues and makes 6,097 harmful switches; this explains its net improvement over PM. The oracle is a bound, not a proposed deployable policy.
+
+**Figure 1, main accuracy tradeoff:** [held-out LER versus CM usage](../results/figures/week3_test_ler_vs_cm_usage.png), sourced from [test curve CSV](../results/tables/week3_test_curve.csv). Mark the frozen operating point and fixed decoder baselines. Caption: thresholds on the descriptive curve were fixed from validation; the test result did not choose a new threshold. CM usage is a **call fraction**, not a time saving.
+
+**5.4 Same-shot runtime and its cost curve.** **Figure 2, main measured runtime graph:** [PM–lookup-router–CM line graph PNG](../results/figures/week3_lookup_measured_runtime_repetitions.png) or [PDF](../results/figures/week3_lookup_measured_runtime_repetitions.pdf). Each point is one actual timing repetition of the same 500 shots; the lines connect six repetitions, **not increasing shot counts**. The medians were PM `23.433`, lookup router `40.670`, and CM `45.171` microseconds/shot. On these same 500 recomputed-decoder shots, LERs were `0.162`, `0.148`, and `0.120`. The router's median warm path was `9.96%` faster than CM, although it was slower in one of the six timing repetitions. The plot excludes the lookup's build time and decoder graph construction.
+
+**State exactly what was run:** Notebook [05_final_evaluation.ipynb](../notebooks/05_final_evaluation.ipynb) timed 500 shots from one configuration, with six rotated repetitions. The measured per-shot medians are saved in [week3_fast_lookup_runtime.csv](../results/tables/week3_fast_lookup_runtime.csv), with the individual timing blocks in [week3_fast_lookup_timing_blocks.csv](../results/tables/week3_fast_lookup_timing_blocks.csv). Its original per-shot VQC route and later exact lookup route were both timed on that workload; the lookup reproduced all 500 VQC routing decisions. **All points in Figure 2 are measured warm runtimes.** The 500-shot setup-inclusive total and the optional cumulative graph below are calculations from those measurements. No 234,263-shot run was performed. A clear caption should say this directly.
+
+**Table 4, timing and setup (construct from):** [fast lookup runtime CSV](../results/tables/week3_fast_lookup_runtime.csv), [lookup details JSON](../results/tables/week3_fast_lookup_details.json), [recomputed LER CSV](../results/tables/week3_timing_recomputed_ler.csv), and [timing environment](../results/tables/week3_timing_environment.json). Include the original per-shot VQC path (`18,986.5` microseconds/shot) as a diagnostic row or text, clearly separate from the exact lookup. The lookup's measured `1.054`-second build makes the **calculated** 500-shot totals approximately PM `11.7` ms, router `1.075` s, and CM `22.6` ms; the build prevents a total saving at 500 shots. The same-config router/CM break-even of about `234,263` shots is extrapolated. The [bar-and-dot runtime summary](../results/figures/week3_pm_router_cm_runtime.png) is optional: its left panel shows measured medians, while its right panel calculates setup-inclusive 500-shot totals. The [complete-path/accuracy plot](../results/figures/week3_fast_lookup_runtime.png) and [original VQC LER-versus-runtime plot](../results/figures/week3_ler_vs_runtime.png) are optional supplementary evidence.
+
+**Optional straight-line runtime figure:** [cumulative runtime PNG](../results/figures/week3_cumulative_runtime.png) or [PDF](../results/figures/week3_cumulative_runtime.pdf), generated by [this script](../scripts/plot_week3_cumulative_runtime.py). **Both panels show the new lookup solution** with PM and CM; the left covers 0–5,000 shots and marks the 500-shot benchmark, while the right covers 0–300,000 shots and shows the calculated crossing near 234,263 shots. These are **calculated straight lines** from the measured 500-shot warm medians, with the router's measured build added. Neither panel is a separate run at each shot count, and the long-run crossing was not experimentally timed. Use it as an explanatory projection alongside measured Figure 2.
+
+**5.5 Descriptive subgroups.** If space permits, summarize basis, distance, and rounds from [test subgroup CSV](../results/tables/week3_test_subgroups.csv). As one useful example, at 25 rounds the router used CM on about 92.3% of shots, leaving little potential to save decoder time in that group. Label these descriptive observations; no subgroup threshold or model was selected after viewing test outcomes. Put the full table in an appendix.
+
+### 6. Discussion
+
+**Argument 1: what selective routing achieved.** The frozen router lies between PM and CM in held-out stored-prediction LER while cutting CM calls roughly in half. Rescue-versus-harm outcomes explain why fewer CM calls can still improve on PM, and why it does not equal CM accuracy.
+
+**Argument 2: what determines runtime benefit.** Decoder-use reduction alone does not establish time saving. Direct per-shot simulated VQC inference overwhelms the saved decoder cost. Exact precomputation changes the warm path enough to sit below CM on one timed configuration, but the build dominates short workloads. The project therefore identifies *where* routing can plausibly pay off: repeated shots from a fixed configuration after lookup construction is amortized. The measured 500-shot workload does not meet that condition.
+
+**Argument 3: relation to the inspiration paper.** Both studies use selective escalation to expose an accuracy–computation frontier. Chongder's neural fast path and simulated noise differ fundamentally from our choice between two stored decoder predictions on hardware-derived data. Our VQC is a selector and its score was not calibrated as decoder confidence. The two sets of percentages must not be compared directly. Tie this comparison back to Section 2 with a citation to the [preprint](https://arxiv.org/abs/2607.05814).
+
+**Argument 4: practical interpretation.** A deployed version would load a configuration-specific table and decoder graphs, receive a completed syndrome, select one decoder, and return its logical prediction. This project did not measure hardware communication, worst-case latency, a saved-table reload, or deadline compliance. Phrase this as an application path, not a completed deployment.
+
+### 7. Limitations and threats to validity
+
+State these explicitly: within-experiment published split; one seed and one frozen test operating point; VQC simulated on CPU; rescue probabilities uncalibrated; only one timed configuration, 500 shots, and one Colab CPU; the exact lookup was a post-evaluation speed implementation of the frozen VQC; one-time lookup build was measured but saved-table load was **not**; no direct cold 500-shot workload timing (setup-inclusive totals are calculated); decoder graph construction excluded from all three timed paths; stored CM and PyMatching 2.4.0 recomputed CM differ on 28/500 timed shots, so main stored-test LER and recomputed timing cannot be merged into one empirical point; no unseen-experiment, hardware, energy, or universal time-saving claim. Source: [final note](../results/model_scores/week3_final.md) and [timing environment](../results/tables/week3_timing_environment.json).
+
+### 8. Conclusion and future work
+
+Conclude with the two actual findings: **accuracy:** the frozen router improves on PM at about half CM use but trails CM; **runtime:** the exact lookup improves warm cost on one configuration but does not save total time on the tested 500-shot workload. A future study could measure saved-table loading, several configurations and workload sizes, or a cheaper router, but these are proposals, not findings. End with the evidence-backed contribution: a reproducible tradeoff analysis on real surface-code syndrome data.
+
+### References and reproducibility appendix
+
+At minimum cite: [Chongder 2026 inspiration preprint](https://arxiv.org/abs/2607.05814), [Google Quantum AI 2023 hardware study](https://www.nature.com/articles/s41586-022-05434-1), [Google data archive](https://zenodo.org/records/6804040), [Hugging Face reformat](https://huggingface.co/datasets/Bauxitiego/surface-code-syndromes), and the relevant PyMatching/Stim/PennyLane software references used in Methods. Use the citation style required by the course or venue; do not rely on bare URLs in the final manuscript.
+
+Append the dataset and code revisions, frozen threshold and selection rule, package versions and CPU, sample sizes and seeds, and the source paths for all main tables/figures. The [pretest protocol](../results/tables/week3_pretest_protocol.json), [freeze record](../results/tables/week3_freeze.json), [timing environment](../results/tables/week3_timing_environment.json), [timing blocks](../results/tables/week3_fast_lookup_timing_blocks.csv), [same-shot prediction comparison](../results/tables/week3_timing_recomputed_ler.csv), [final notebook](../notebooks/05_final_evaluation.ipynb), and [runtime-figure script](../scripts/plot_week3_runtime.py) form the small reproducibility trail. Keep the raw archive, full dataset, and model binaries outside Git.
+
+## Main figure and table manifest
+
+| Report item | Place | Repo source |
+| --- | --- | --- |
+| Table 1: dataset/protocol | Section 3 | [data dictionary](../docs/DATA_DICTIONARY.md), [freeze record](../results/tables/week3_freeze.json), [pretest protocol](../results/tables/week3_pretest_protocol.json) |
+| Table 2: held-out PM/router/CM/oracle | Section 5.3 | [test stored CSV](../results/tables/week3_test_stored.csv) |
+| Table 3: paired LER differences and intervals | Section 5.3 | [paired CSV](../results/tables/week3_test_paired.csv) |
+| Figure 1: test LER versus CM use | Section 5.3 | [PNG](../results/figures/week3_test_ler_vs_cm_usage.png), [curve CSV](../results/tables/week3_test_curve.csv) |
+| Figure 2: measured PM–lookup-router–CM timing repetitions | Section 5.4 | [PNG](../results/figures/week3_lookup_measured_runtime_repetitions.png), [PDF](../results/figures/week3_lookup_measured_runtime_repetitions.pdf), [timing blocks](../results/tables/week3_fast_lookup_timing_blocks.csv), [plot script](../scripts/plot_week3_measured_runtime_repetitions.py) |
+| Optional measured-median bar and calculated 500-shot total | Section 5.4 or appendix | [PNG](../results/figures/week3_pm_router_cm_runtime.png), [PDF](../results/figures/week3_pm_router_cm_runtime.pdf), [plot script](../scripts/plot_week3_runtime.py) |
+| Optional straight-line cumulative runtime projection | Section 5.4 or appendix | [PNG](../results/figures/week3_cumulative_runtime.png), [PDF](../results/figures/week3_cumulative_runtime.pdf), [plot script](../scripts/plot_week3_cumulative_runtime.py) |
+| Table 4: measured warm path and calculated setup total | Section 5.4 | [runtime CSV](../results/tables/week3_fast_lookup_runtime.csv), [lookup details](../results/tables/week3_fast_lookup_details.json), [recomputed LER](../results/tables/week3_timing_recomputed_ler.csv) |
+| Validation selection figure/table | Appendix | [figure](../results/figures/week3_ler_vs_cm_usage.png), [validation CSV](../results/tables/week3_validation_tradeoff.csv) |
+| Subgroup table | Appendix | [subgroup CSV](../results/tables/week3_test_subgroups.csv) |
+| Repeated timing and environment | Appendix | [blocks](../results/tables/week3_fast_lookup_timing_blocks.csv), [environment](../results/tables/week3_timing_environment.json) |
+
+## Final consistency check before export
+
+- Every table and graph cites its sample size, data source, and stored-versus-recomputed decoder mode.
+- Every time number says **measured warm**, **measured build**, or **calculated total**.
+- The abstract does not claim a total saving, quantum advantage, or live hardware deployment.
+- The literature review uses Chongder 2026 as the anchor and Google 2023 as data provenance.
+- All main figures and tables are traceable to the linked repo files above; any new summary table reproduces those values exactly.
