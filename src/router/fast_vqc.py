@@ -10,6 +10,7 @@ needed to build the table.
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -49,6 +50,9 @@ class ExactVQCLookup:
         self.all_positive = bool((widths > 0).all())
         self.shot_size = int(self.offsets[-1])
         self.threshold = float(threshold)
+        self.distance = int(distance)
+        self.rounds = int(rounds)
+        self.basis = str(basis)
 
         started = time.perf_counter()
         states = reachable_summaries(widths)
@@ -74,6 +78,69 @@ class ExactVQCLookup:
         self.table = table
         self.entry_count = len(states)
         self.build_seconds = time.perf_counter() - started
+
+    def save(self, path, *, source_sha256):
+        """Save the frozen decisions and the identity of their source model."""
+        path = Path(path)
+        if path.suffix != ".npz":
+            raise ValueError("lookup path must end in .npz")
+        if len(source_sha256) != 64 or any(c not in "0123456789abcdef" for c in source_sha256):
+            raise ValueError("source_sha256 must be a lowercase SHA-256 hex digest")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(
+            path,
+            version=np.int64(1),
+            table=self.table,
+            round_widths=np.diff(self.offsets),
+            threshold=np.float64(self.threshold),
+            distance=np.int64(self.distance),
+            rounds=np.int64(self.rounds),
+            basis=np.str_(self.basis),
+            entry_count=np.int64(self.entry_count),
+            source_sha256=np.str_(source_sha256),
+        )
+
+    @classmethod
+    def load(cls, path, *, source_sha256, threshold, round_widths, distance, rounds, basis):
+        """Load a table only when its model and experiment metadata match."""
+        started = time.perf_counter()
+        widths = np.asarray(round_widths, dtype=np.int64)
+        with np.load(path, allow_pickle=False) as saved:
+            if int(saved["version"]) != 1:
+                raise ValueError("unsupported lookup format")
+            if str(saved["source_sha256"]) != source_sha256:
+                raise ValueError("lookup source model does not match")
+            if not np.array_equal(saved["round_widths"], widths):
+                raise ValueError("lookup round widths do not match")
+            if (float(saved["threshold"]) != float(threshold)
+                    or int(saved["distance"]) != int(distance)
+                    or int(saved["rounds"]) != int(rounds)
+                    or str(saved["basis"]) != str(basis)):
+                raise ValueError("lookup threshold or experiment does not match")
+            table = saved["table"]
+            entry_count = int(saved["entry_count"])
+        if widths.ndim != 1 or not len(widths) or (widths < 0).any():
+            raise ValueError("invalid lookup round widths")
+        if len(widths) != int(rounds) + 1:
+            raise ValueError("lookup rounds do not match round widths")
+        expected_shape = (int(widths.sum()) + 1, len(widths) + 1, int(widths.max()) + 1)
+        if table.dtype != np.int8 or table.shape != expected_shape or not np.isin(table, (-1, 0, 1)).all():
+            raise ValueError("invalid lookup decision table")
+        if int(np.count_nonzero(table >= 0)) != entry_count:
+            raise ValueError("lookup entry count does not match table")
+        self = cls.__new__(cls)
+        self.offsets = np.r_[0, np.cumsum(widths)]
+        self.all_positive = bool((widths > 0).all())
+        self.shot_size = int(self.offsets[-1])
+        self.threshold = float(threshold)
+        self.distance = int(distance)
+        self.rounds = int(rounds)
+        self.basis = str(basis)
+        self.table = table
+        self.entry_count = entry_count
+        self.build_seconds = 0.0
+        self.load_seconds = time.perf_counter() - started
+        return self
 
     def signature(self, shot):
         """Compute exactly the VQC's three varying features from raw events."""

@@ -43,3 +43,28 @@ def test_exact_lookup_matches_canonical_features_and_scores():
                 features["maximum_round_activity"],
             )
             assert lookup(shot) == expected
+
+
+def test_saved_lookup_reloads_without_model_and_checks_identity(tmp_path):
+    widths = (2, 1, 3)
+    lookup = ExactVQCLookup(FixedScoreModel(), 0.58, widths, 3, 2, "X")
+    source_sha256 = "a" * 64
+    path = tmp_path / "lookup.npz"
+    lookup.save(path, source_sha256=source_sha256)
+    loaded = ExactVQCLookup.load(
+        path, source_sha256=source_sha256, threshold=0.58,
+        round_widths=widths, distance=3, rounds=2, basis="X",
+    )
+    for bits in product((0, 1), repeat=sum(widths)):
+        shot = np.asarray(bits, dtype=np.uint8)
+        assert loaded(shot) == lookup(shot)
+    assert loaded.entry_count == lookup.entry_count
+    try:
+        ExactVQCLookup.load(
+            path, source_sha256="b" * 64, threshold=0.58,
+            round_widths=widths, distance=3, rounds=2, basis="X",
+        )
+    except ValueError as exc:
+        assert "source model" in str(exc)
+    else:
+        raise AssertionError("lookup accepted the wrong source model")
