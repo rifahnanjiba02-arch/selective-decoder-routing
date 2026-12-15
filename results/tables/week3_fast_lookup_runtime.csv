@@ -1,0 +1,5 @@
+path,us_per_shot,logical_error_rate_recomputed,cm_usage
+always PM,23.433497000000003,0.162,0.0
+always CM,45.17103,0.12,1.0
+exact VQC lookup + selected decoder,40.669948,0.148,0.178
+original per-shot VQC + selected decoder,18986.500536,0.148,0.178
